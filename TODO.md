@@ -15,12 +15,13 @@ Ordered by how much they affect the delivered site.
 - [ ] **Portfolio photos** — apart from Pavilion Indonesia, the projects on
       Services are OLD's mock portfolios with one placeholder photo; the real
       projects and their photos are added under *Portfolios*.
-- [ ] **WhatsApp number** — the floating "Chat with Samudra" button stays
-      hidden until a number is set. → *Site Content → Global → Whatsapp*
+- [ ] **WhatsApp number** — the WhatsApp button of the red tab at the bottom
+      right stays hidden until a number is set. → *Site Content → WhatsApp &
+      Design Center*
 - [ ] **Privacy Policy text** — seeded with `[TODO]` placeholder copy, and
       both forms link to it. → *Site Content → Privacy Policy*
 - [ ] **Social links** — LinkedIn, Facebook, Instagram, YouTube point at the
-      networks' home pages. → *Site Content → Global → Footer → Socials*
+      networks' home pages. → *Site Content → Footer → Socials*
 - [ ] **Form recipients** — notifications go to the WordPress admin address
       until set. → *Site Content → Form Settings*
 - [ ] **Services "All" intro** — still the Special Projects paragraph (as in

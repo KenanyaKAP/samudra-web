@@ -324,6 +324,37 @@ export function Consent({ id, checked, onChange, text, linkLabel, error }) {
   );
 }
 
+/** "Show Detail" / "Hide Detail": opens the optional part of a form. */
+export function DetailsToggle({ open, onClick, controls }) {
+  return (
+    <ButtonBase
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      aria-controls={controls}
+      sx={{
+        gap: fluid(28, 14),
+        height: { xs: 48, md: fluid(60, 46) },
+        px: { xs: 2.5, md: fluid(28, 18) },
+        bgcolor: FIELD_BG,
+        border: "1px solid",
+        borderColor: FIELD_BORDER,
+        borderRadius: RADIUS,
+        color: "common.white",
+        fontFamily: "inherit",
+        fontSize: { xs: 16, md: fluid(22, 15) },
+        transition: "border-color .2s ease",
+        "&:hover": { borderColor: "rgba(255,255,255,0.6)" },
+      }}
+    >
+      {open ? "Hide Detail" : "Show Detail"}
+      <KeyboardArrowDownIcon
+        sx={{ fontSize: { xs: 24, md: fluid(30, 22) }, transform: open ? "rotate(180deg)" : "none", transition: "transform .25s ease" }}
+      />
+    </ButtonBase>
+  );
+}
+
 export function SubmitButton({ label, loading }) {
   return (
     <ButtonBase
@@ -336,6 +367,8 @@ export function SubmitButton({ label, loading }) {
         bgcolor: "#ED1C24",
         color: "common.white",
         borderRadius: fluid(8, 6),
+        // A <button> does not inherit the page font on its own.
+        fontFamily: "inherit",
         fontSize: { xs: 17, md: fluid(24, 16) },
         transition: "filter .2s ease",
         "&:hover": { filter: "brightness(1.08)" },

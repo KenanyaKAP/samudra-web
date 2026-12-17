@@ -35,8 +35,9 @@ The old About sub-pages answer with a permanent redirect:
 `/about/{history,company,vision,values,awards}` → `/about`,
 `/about/management` → `/people`.
 
-Every page also has the navbar search (News + Portfolios) and, once a number
-is set in Site Content → Global → Whatsapp, the floating WhatsApp button.
+Every page also has the navbar search (News + Portfolios) and the red tab at
+the bottom right with the WhatsApp and Design Center buttons, each shown once
+it is set in Site Content → WhatsApp & Design Center.
 
 ## Local development
 
@@ -84,8 +85,8 @@ samudra123** (local only).
 | **Career** | Positions on `/career`: featured image, location, type, level, short description and closing date. A position disappears from the site (and from the form's dropdown) the day after it closes. |
 | **Proposal Requests** / **Applications** | Every form submission with its answers and attachments (download buttons). Read-only; delete with Trash. |
 
-Head office and branch offices are edited once under **Site Content → Global**
-and appear in the footer of every page.
+Head office and branch offices are edited once under **Site Content → Footer
+Offices** and appear in the footer of every page.
 
 ### Form e-mails
 

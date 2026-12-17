@@ -30,7 +30,7 @@ function NumberLine({ label, numbers }) {
  * `loose` is the headquarter of the design: wider line spacing and a blank
  * line before the email.
  *
- * Site Content → Global → Offices.
+ * Site Content → Footer Offices.
  */
 function OfficeBlock({ office = {}, loose = false }) {
   const address = filled(office.address);

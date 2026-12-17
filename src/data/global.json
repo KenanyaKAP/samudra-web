@@ -1,13 +1,13 @@
 {
   "logo": "/images/logo-white.png",
   "nav": [
-    { "label": "Home", "path": "/" },
-    { "label": "About", "path": "/about" },
-    { "label": "Services", "path": "/services" },
-    { "label": "People", "path": "/people" },
-    { "label": "News", "path": "/events" },
-    { "label": "Contact Us", "path": "/contact" },
-    { "label": "Career", "path": "/career" }
+    { "label": "Home", "path": "/", "openInNewTab": "" },
+    { "label": "About", "path": "/about", "openInNewTab": "" },
+    { "label": "Services", "path": "/services", "openInNewTab": "" },
+    { "label": "People", "path": "/people", "openInNewTab": "" },
+    { "label": "News", "path": "/events", "openInNewTab": "" },
+    { "label": "Contact Us", "path": "/contact", "openInNewTab": "" },
+    { "label": "Career", "path": "/career", "openInNewTab": "" }
   ],
   "search": {
     "placeholder": "Search news and projects…",
@@ -17,9 +17,10 @@
   },
   "whatsapp": {
     "number": "",
-    "title": "Tell us about your project",
-    "subtitle": "Chat with Samudra",
     "message": "Hello Samudra, I would like to discuss a project."
+  },
+  "designCenter": {
+    "link": ""
   },
   "offices": {
     "headquarter": {

@@ -15,7 +15,7 @@ function FacebookIcon(props) {
   );
 }
 
-// Site Content → Global → Footer → Socials → Platform
+// Site Content → Footer → Socials → Platform
 const SOCIAL_ICONS = {
   linkedin: LinkedInIcon,
   facebook: FacebookIcon,

@@ -554,9 +554,14 @@ add_action('rest_api_init', function () {
 // Background Image gets it.
 // v5: the Career page has the team photo as background; it replaces the old
 // default (a photo picked in wp-admin stays).
+// v6: nav items may link to other websites, with a new Site Content field
+// (Global → Nav → Open in new tab). Stored nav items get it, unticked.
+// v7: the WhatsApp pill became a red tab with two buttons, WhatsApp and a
+// new Design Center (Global → Design Center → Link). WhatsApp's Title and
+// Subtitle are no longer shown, so they leave the form.
 function samudra_maybe_upgrade() {
     $version = (int) get_option('samudra_schema_version', 1);
-    if ($version >= 5) {
+    if ($version >= 7) {
         return;
     }
     if ($version < 2) {
@@ -595,7 +600,41 @@ function samudra_maybe_upgrade() {
             update_option('samudra_data_career', $career);
         }
     }
-    update_option('samudra_schema_version', 5);
+    if ($version < 6) {
+        $global = samudra_get_site_data('global');
+        if (is_array($global) && is_array($global['nav'] ?? null)) {
+            foreach ($global['nav'] as $i => $item) {
+                if (is_array($item) && !array_key_exists('openInNewTab', $item)) {
+                    $global['nav'][$i]['openInNewTab'] = '';
+                }
+            }
+            update_option('samudra_data_global', $global);
+        }
+    }
+    if ($version < 7) {
+        $global = samudra_get_site_data('global');
+        if (is_array($global)) {
+            if (is_array($global['whatsapp'] ?? null)) {
+                unset($global['whatsapp']['title'], $global['whatsapp']['subtitle']);
+            }
+            if (!is_array($global['designCenter'] ?? null)) {
+                // Right after WhatsApp, where the admin form shows it.
+                $upgraded = [];
+                foreach ($global as $k => $v) {
+                    $upgraded[$k] = $v;
+                    if ($k === 'whatsapp') {
+                        $upgraded['designCenter'] = ['link' => ''];
+                    }
+                }
+                if (!isset($upgraded['designCenter'])) {
+                    $upgraded['designCenter'] = ['link' => ''];
+                }
+                $global = $upgraded;
+            }
+            update_option('samudra_data_global', $global);
+        }
+    }
+    update_option('samudra_schema_version', 7);
 }
 add_action('init', 'samudra_maybe_upgrade', 20);
 

@@ -1,6 +1,9 @@
 <?php
 /**
- * "Site Content" admin pages — one page per section key.
+ * "Site Content" admin pages — one page per section key, except the global
+ * section (shared by every page), which is split into its parts: Header &
+ * Menu, Search, WhatsApp & Design Center, Footer, Footer Offices. A page that
+ * shows part of a section saves only that part.
  *
  * A single recursive renderer covers every field in the site. On top of the
  * plain scalar/group/repeater handling it understands:
@@ -12,6 +15,7 @@
  *                       `platform` lists the supported social networks,
  *                       `nameSide` places a director's name left or right,
  *                       `headingColor` picks dark or light heading text
+ *  - checkboxes       — `openInNewTab` ("1" when ticked, "" when not)
  *  - reorderable rows — ▲/▼ move repeater rows; PHP rebuilds the array in the
  *                       order the fields arrive in the POST body
  *
@@ -24,11 +28,75 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// ─── Pages ──────────────────────────────────────────────────────────
+
+/**
+ * The admin pages under "Site Content", in menu order: id => section (the
+ * option it edits), keys (the top-level fields of that section it shows, or
+ * null for all of them) and label.
+ */
+function samudra_admin_pages() {
+    // Asked for once per menu entry: worked out once per request.
+    static $pages = null;
+    if ($pages !== null) {
+        return $pages;
+    }
+    $pages = [
+        'header'  => ['section' => 'global', 'keys' => ['logo', 'nav'], 'label' => 'Header & Menu'],
+        'search'  => ['section' => 'global', 'keys' => ['search'], 'label' => 'Search'],
+        'buttons' => ['section' => 'global', 'keys' => ['whatsapp', 'designCenter'], 'label' => 'WhatsApp & Design Center'],
+        'footer'  => ['section' => 'global', 'keys' => ['footer'], 'label' => 'Footer'],
+        'offices' => ['section' => 'global', 'keys' => ['offices'], 'label' => 'Footer Offices'],
+    ];
+
+    // A global field added later without a page of its own still gets one.
+    $covered = array_merge(...array_column($pages, 'keys'));
+    $rest = array_values(array_diff(array_keys(samudra_get_default_seeds()['global'] ?? []), $covered));
+    if ($rest) {
+        $pages['global'] = ['section' => 'global', 'keys' => $rest, 'label' => 'Other Global Settings'];
+    }
+
+    $labels = samudra_section_labels();
+    foreach (samudra_get_seed_keys() as $key) {
+        if ($key !== 'global') {
+            $pages[$key] = ['section' => $key, 'keys' => null, 'label' => $labels[$key] ?? ucfirst($key)];
+        }
+    }
+    return $pages;
+}
+
+/** Admin page slug of a page id; the first page is the menu's own page. */
+function samudra_admin_page_slug($id) {
+    $first = array_key_first(samudra_admin_pages());
+    return 'samudra-site-content' . ($id === $first ? '' : '-' . $id);
+}
+
+/** Id of the page being viewed, from its slug. */
+function samudra_active_admin_page() {
+    $slug = isset($_GET['page']) ? sanitize_text_field($_GET['page']) : '';
+    foreach (array_keys(samudra_admin_pages()) as $id) {
+        if (samudra_admin_page_slug($id) === $slug) {
+            return $id;
+        }
+    }
+    return array_key_first(samudra_admin_pages());
+}
+
+/** The given top-level fields of $data, in that order; $fallback fills gaps. */
+function samudra_pick_keys($data, $keys, $fallback = []) {
+    $picked = [];
+    foreach ($keys as $k) {
+        if (is_array($data) && array_key_exists($k, $data)) {
+            $picked[$k] = $data[$k];
+        } elseif (is_array($fallback) && array_key_exists($k, $fallback)) {
+            $picked[$k] = $fallback[$k];
+        }
+    }
+    return $picked;
+}
+
 // ─── Menu ───────────────────────────────────────────────────────────
 add_action('admin_menu', function () {
-    $keys = samudra_get_seed_keys();
-    $labels = samudra_section_labels();
-
     add_menu_page(
         'Samudra Site Content',
         'Site Content',
@@ -39,14 +107,13 @@ add_action('admin_menu', function () {
         3
     );
 
-    foreach ($keys as $key) {
-        $label = $labels[$key] ?? ucfirst($key);
+    foreach (samudra_admin_pages() as $id => $page) {
         add_submenu_page(
             'samudra-site-content',
-            $label,
-            $label,
+            $page['label'],
+            $page['label'],
             'manage_options',
-            'samudra-site-content' . ($key === $keys[0] ? '' : '-' . $key),
+            samudra_admin_page_slug($id),
             'samudra_admin_section_page'
         );
     }
@@ -60,29 +127,16 @@ add_action('admin_enqueue_scripts', function () {
     }
 });
 
-/** Resolve the active section key from the admin page slug. */
-function samudra_active_section_key() {
-    $page = isset($_GET['page']) ? sanitize_text_field($_GET['page']) : '';
-    $keys = samudra_get_seed_keys();
-    if ($page === 'samudra-site-content') {
-        return $keys[0];
-    }
-    $prefix = 'samudra-site-content-';
-    if (strpos($page, $prefix) === 0) {
-        $key = substr($page, strlen($prefix));
-        if (in_array($key, $keys, true)) {
-            return $key;
-        }
-    }
-    return $keys[0];
-}
-
-/** Extra guidance shown under a section's title. */
+/** Extra guidance shown under a page's title, by page id. */
 function samudra_section_notes() {
     $categories = admin_url('edit-tags.php?taxonomy=portfolio_category&post_type=portfolio');
     $form_settings = admin_url('admin.php?page=samudra-form-settings');
     return [
-        'global'   => 'The offices below are shown in the footer of every page. <strong>Whatsapp</strong>: the floating "Chat with Samudra" button appears on every page once a <strong>Number</strong> is filled in (with country code, e.g. 62812…).',
+        'header'   => 'The logo and menu at the top of every page. <strong>Nav</strong>: the <strong>Path</strong> of a menu item is a page of this site (e.g. /about) or a full link to another website (e.g. https://example.com). Tick <strong>Open in new tab</strong> to open it in a new browser tab.',
+        'search'   => 'Texts of the search box opened by the magnifier in the menu bar.',
+        'buttons'  => 'The red tab at the bottom right of every page. <strong>Whatsapp</strong> appears once a <strong>Number</strong> is filled in (with country code, e.g. 62812…), <strong>Design Center</strong> once a <strong>Link</strong> is filled in (e.g. https://example.com). Both open in a new tab.',
+        'footer'   => 'The logo, column headings, social links and copyright line at the bottom of every page. The addresses are under <strong>Footer Offices</strong>.',
+        'offices'  => 'The head office and branch offices shown in the footer of every page.',
         'home'     => 'Each service card links to /services with its <strong>Category</strong> preselected. The News strip shows the latest posts from <strong>News</strong>. In headings a line break is a new line on the site.',
         'about'    => 'A blank line in a text starts a new paragraph. In headings a line break is a new line on the site.',
         'people'   => 'Portraits look best at 4:5 (e.g. 800 × 1000 px) on a black background. <strong>Name Side</strong> puts a director\'s name on the left or right of the photo.',
@@ -184,6 +238,11 @@ function samudra_select_options($key, $ctx = []) {
     return null;
 }
 
+/** True when the field is an on/off checkbox. */
+function samudra_is_checkbox_key($key) {
+    return $key === 'openInNewTab';
+}
+
 /** Media Library picker for one image URL. */
 function samudra_render_image_input($name_path, $value) {
     $uid = 'samimg_' . substr(md5($name_path), 0, 10);
@@ -259,6 +318,17 @@ function samudra_render_dynamic_fields($name_path, $value, $key = '', $label = '
     // ── Leaf (scalar) ────────────────────────────────────────────────
     if (!is_array($value)) {
         $value = is_scalar($value) ? (string) $value : '';
+
+        if (samudra_is_checkbox_key($key)) {
+            // An unticked box posts nothing: the hidden "" stands in for it,
+            // and a ticked box's "1" (sent after it) wins.
+            echo '<div class="sam-field">';
+            echo '<input type="hidden" name="' . esc_attr($name_path) . '" value="" />';
+            echo '<label class="sam-checkbox"><input type="checkbox" name="' . esc_attr($name_path) . '" value="1"' . checked($value, '1', false) . ' /> Open in new tab</label>';
+            echo '</div>';
+            return;
+        }
+
         $options = samudra_select_options($key, $ctx);
         if ($options !== null) {
             echo '<div class="sam-field">';
@@ -353,26 +423,37 @@ function samudra_admin_section_page() {
     }
 
     $seeds = samudra_get_default_seeds();
-    $active_key = samudra_active_section_key();
-    $labels = samudra_section_labels();
-    $section_label = $labels[$active_key] ?? ucfirst($active_key);
-    $schema = $seeds[$active_key] ?? [];
+    $page_id = samudra_active_admin_page();
+    $page = samudra_admin_pages()[$page_id];
+    $active_key = $page['section'];
+    $keys = $page['keys'];
+    $section_label = $page['label'];
+    $seed = $seeds[$active_key] ?? [];
+    $schema = $keys === null ? $seed : samudra_pick_keys($seed, $keys);
 
     $message = '';
 
     if (isset($_POST['samudra_save_data']) && check_admin_referer('samudra_save_nonce')) {
         $form_data = isset($_POST['samudra_form_data']) ? wp_unslash($_POST['samudra_form_data']) : [];
         $form_data = samudra_fill_missing(samudra_drop_blank_rows(samudra_reindex_arrays($form_data)), $schema);
+        if ($keys !== null) {
+            // Only this page's fields change; the rest of the section stays.
+            $form_data = array_merge((array) samudra_get_site_data($active_key), samudra_pick_keys($form_data, $keys));
+        }
         update_option('samudra_data_' . $active_key, $form_data);
         $message = 'Content for "' . $section_label . '" updated successfully!';
     }
 
     if (isset($_POST['samudra_reset_data']) && check_admin_referer('samudra_save_nonce')) {
-        update_option('samudra_data_' . $active_key, $seeds[$active_key]);
+        $reset = $keys === null ? $seed : array_merge((array) samudra_get_site_data($active_key), $schema);
+        update_option('samudra_data_' . $active_key, $reset);
         $message = 'Content for "' . $section_label . '" reset to defaults successfully!';
     }
 
     $current_val = samudra_get_site_data($active_key);
+    if ($keys !== null) {
+        $current_val = samudra_pick_keys($current_val, $keys, $seed);
+    }
 
     // Section-level context: category dropdowns read the live term list.
     $ctx = ['categories' => []];
@@ -398,6 +479,8 @@ function samudra_admin_section_page() {
             .sam-input:focus, .sam-textarea:focus, .sam-select:focus { border-color:#2271b1; box-shadow:0 0 0 1px #2271b1; outline:none; }
             .sam-textarea { line-height:1.5; resize:vertical; }
             .sam-select { max-width:420px; }
+            .sam-checkbox { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:13px; color:#1d2327; cursor:pointer; }
+            .sam-checkbox input { margin:0; }
 
             .sam-group { margin:14px 0; }
             .sam-group-title { font-size:14px; font-weight:700; color:#1d2327; margin-bottom:10px; padding-bottom:6px; border-bottom:2px solid #f0f0f1; }
@@ -433,8 +516,8 @@ function samudra_admin_section_page() {
         <p class="sam-intro">
             Edit the content shown on this part of the website. Add, remove or reorder rows with ▲ ▼, then <strong>Save Changes</strong>.
         </p>
-        <?php if (!empty($notes[$active_key])): ?>
-            <p class="sam-intro"><?php echo wp_kses_post($notes[$active_key]); ?></p>
+        <?php if (!empty($notes[$page_id])): ?>
+            <p class="sam-intro"><?php echo wp_kses_post($notes[$page_id]); ?></p>
         <?php endif; ?>
 
         <?php if (!empty($message)): ?>

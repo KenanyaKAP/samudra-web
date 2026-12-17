@@ -1,11 +1,12 @@
-import { useEffect } from "react";
-import { Box, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Box, Collapse, Typography } from "@mui/material";
 import { useSection } from "../hooks/useSiteData";
 import { block, fluid, WIDE } from "../utils/design";
 import PageHeading from "../components/ui/PageHeading";
 import HeroBackdrop from "../components/ui/HeroBackdrop";
 import {
   Consent,
+  DetailsToggle,
   Field,
   FieldGrid,
   FileDropzone,
@@ -19,9 +20,11 @@ import {
 } from "../components/forms/FormParts";
 import { check, useFormSubmit } from "../components/forms/useFormSubmit";
 
-// Request for Proposal Form.docx: what is required, what is optional.
-const REQUIRED = ["company", "contactPerson", "email", "phone", "service", "projectName", "location", "date", "scale", "budget", "brief", "consent"];
-const TEXT_FIELDS = ["company", "contactPerson", "jobTitle", "email", "phone", "service", "projectName", "location", "date", "scale", "budget", "source", "brief"];
+// Icon Revisi & Pengembangan Website Samudra.svg: the fields above "Show
+// Detail" are required; the details under it are optional and start hidden.
+const REQUIRED = ["company", "contactPerson", "jobTitle", "email", "phone", "service", "brief", "consent"];
+const DETAILS = ["projectName", "location", "date", "scale", "budget", "source", "documents"];
+const TEXT_FIELDS = ["company", "contactPerson", "jobTitle", "email", "phone", "service", "brief", "projectName", "location", "date", "scale", "budget", "source"];
 const BRIEF_MAX = 2000;
 
 const INITIAL = Object.fromEntries([...TEXT_FIELDS.map((k) => [k, ""]), ["documents", []], ["consent", false], ["website", ""]]);
@@ -31,6 +34,8 @@ function Contact() {
   const { heading, intro, heroImage, form = {} } = useSection("contact");
   const f = form.fields || {};
   const label = (k) => f[k]?.label;
+
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const { values, setValue, errors, status, message, onSubmit } = useFormSubmit("proposal", INITIAL, {
     validate: (v) =>
@@ -47,6 +52,9 @@ function Contact() {
   useEffect(() => {
     document.title = "Request a Proposal - Samudra";
   }, []);
+
+  // A detail the server turned down (too long, a file it refused) must be seen.
+  const showDetails = detailsOpen || DETAILS.some((k) => errors[k]);
 
   const input = (name, extra = {}) => (
     <Field id={`f-${name}`} label={label(name)} required={REQUIRED.includes(name)} error={errors[name]} {...(extra.field || {})}>
@@ -112,12 +120,6 @@ function Contact() {
                     {input("email", { input: { type: "email", autoComplete: "email" } })}
                     {input("phone", { input: { type: "tel", autoComplete: "tel" } })}
                     {select("service", form.serviceOptions)}
-                    {input("projectName")}
-                    {input("location")}
-                    {input("date")}
-                    {input("scale")}
-                    {input("budget")}
-                    {select("source", form.sourceOptions)}
                     {input("brief", {
                       field: { full: true },
                       render: (
@@ -133,22 +135,39 @@ function Contact() {
                         />
                       ),
                     })}
-                    <Field id="f-documents" label={f.documents?.label} full>
-                      <FileDropzone
-                        id="f-documents"
-                        files={values.documents}
-                        onChange={(files) => setValue("documents", files)}
-                        multiple
-                        maxFiles={5}
-                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                        title={f.documents?.uploadTitle}
-                        hint={f.documents?.uploadHint}
-                        formats={f.documents?.uploadFormats}
-                        error={errors.documents}
-                      />
-                    </Field>
                   </FieldGrid>
                 </Box>
+
+                <Box sx={{ mt: { xs: 3, md: fluid(48, 24) }, display: "flex", justifyContent: "flex-end" }}>
+                  <DetailsToggle open={showDetails} onClick={() => setDetailsOpen(!showDetails)} controls="proposal-details" />
+                </Box>
+
+                <Collapse in={showDetails} id="proposal-details">
+                  <Box sx={{ pt: { xs: 3, md: fluid(40, 24) } }}>
+                    <FieldGrid>
+                      {input("projectName")}
+                      {input("location")}
+                      {input("date")}
+                      {input("scale")}
+                      {input("budget")}
+                      {select("source", form.sourceOptions)}
+                      <Field id="f-documents" label={f.documents?.label} full>
+                        <FileDropzone
+                          id="f-documents"
+                          files={values.documents}
+                          onChange={(files) => setValue("documents", files)}
+                          multiple
+                          maxFiles={5}
+                          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                          title={f.documents?.uploadTitle}
+                          hint={f.documents?.uploadHint}
+                          formats={f.documents?.uploadFormats}
+                          error={errors.documents}
+                        />
+                      </Field>
+                    </FieldGrid>
+                  </Box>
+                </Collapse>
 
                 <Box sx={{ mt: { xs: 4, md: fluid(44, 28) } }}>
                   <Consent

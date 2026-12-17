@@ -8,7 +8,7 @@ import {
 import { Box } from "@mui/material";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
-import WhatsAppButton from "./components/layout/WhatsAppButton";
+import FloatingButtons from "./components/layout/FloatingButtons";
 import { NavigationProvider, useNavigation } from "./hooks/useNavigation";
 import { SiteDataProvider } from "./hooks/useSiteData";
 import Home from "./pages/Home";
@@ -67,7 +67,7 @@ function AppLayout() {
         <Footer key={location.pathname} />
       </Box>
 
-      <WhatsAppButton />
+      <FloatingButtons />
     </Box>
   );
 }

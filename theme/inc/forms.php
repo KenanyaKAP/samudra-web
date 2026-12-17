@@ -35,19 +35,21 @@ function samudra_form_specs() {
             'post_type' => 'proposal_request',
             'section'   => 'contact',
             'fields'    => [
+                // In the order of the form: the details after the brief are
+                // optional (hidden behind "Show Detail" on the site).
                 'company'       => ['required' => true, 'max' => 200],
                 'contactPerson' => ['required' => true, 'max' => 200],
-                'jobTitle'      => ['max' => 200],
+                'jobTitle'      => ['required' => true, 'max' => 200],
                 'email'         => ['required' => true, 'type' => 'email'],
                 'phone'         => ['required' => true, 'max' => 60],
                 'service'       => ['required' => true, 'options' => 'service'],
-                'projectName'   => ['required' => true, 'max' => 300],
-                'location'      => ['required' => true, 'max' => 300],
-                'date'          => ['required' => true, 'max' => 150],
-                'scale'         => ['required' => true, 'max' => 300],
-                'budget'        => ['required' => true, 'max' => 200],
-                'source'        => ['options' => 'source'],
                 'brief'         => ['required' => true, 'max' => 2000, 'type' => 'textarea'],
+                'projectName'   => ['max' => 300],
+                'location'      => ['max' => 300],
+                'date'          => ['max' => 150],
+                'scale'         => ['max' => 300],
+                'budget'        => ['max' => 200],
+                'source'        => ['options' => 'source'],
             ],
             'files'     => [
                 'documents' => ['max_files' => 5, 'ext' => ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png']],
@@ -358,7 +360,7 @@ function samudra_handle_form($kind, WP_REST_Request $request) {
     }
 
     $title = $kind === 'proposal'
-        ? $values['company'] . ' — ' . $values['projectName']
+        ? $values['company'] . ' — ' . ($values['projectName'] !== '' ? $values['projectName'] : $values['service'])
         : trim($values['firstName'] . ' ' . $values['lastName']) . ' — ' . $values['position'];
 
     $post_id = wp_insert_post([
@@ -414,7 +416,9 @@ function samudra_form_notify($kind, $post_id, $values, $stored) {
     $lines[] = 'Open in wp-admin: ' . admin_url('post.php?post=' . $post_id . '&action=edit');
 
     if ($kind === 'proposal') {
-        $subject = sprintf('New proposal request: %s (%s)', $values['projectName'], $values['company']);
+        $subject = $values['projectName'] !== ''
+            ? sprintf('New proposal request: %s (%s)', $values['projectName'], $values['company'])
+            : sprintf('New proposal request: %s (%s)', $values['company'], $values['service']);
         $reply_name = $values['contactPerson'];
     } else {
         $subject = sprintf('New job application: %s — %s', trim($values['firstName'] . ' ' . $values['lastName']), $values['position']);
